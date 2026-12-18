@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بطاقات المطابقة — تعلم الانجليزية مع رياض</title>
+<meta name="description" content="لعبة بطاقات المطابقة: اقلب البطاقات وطابق الكلمة الإنجليزية مع معناها بالعربية. مجانية ومناسبة للمبتدئين.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="بطاقات المطابقة — تعلم الانجليزية مع رياض">
+<meta property="og:description" content="لعبة بطاقات المطابقة: اقلب البطاقات وطابق الكلمة الإنجليزية مع معناها بالعربية. مجانية ومناسبة للمبتدئين.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="img/riyad-small.jpg">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main>
+  <div class="game-head"><h1>🃏 بطاقات المطابقة</h1><span class="sub">طابق الكلمة الإنجليزية مع معناها بالعربية</span></div>
+  <div id="picker"></div>
+  <div id="game" class="hidden">
+    <div class="stats">
+      <div class="stat">🎯 المحاولات: <span id="moves">0</span></div>
+      <div class="stat">⏱️ الوقت: <span id="time">0</span> ث</div>
+      <div class="stat">✅ المطابَق: <span id="pairs">0</span>/<span id="total">8</span></div>
+      <button class="btn alt" id="change" style="padding:4px 14px">تغيير الموضوع</button>
+    </div>
+    <div class="mem-grid" id="grid"></div>
+    <div class="panel result center hidden" id="result" style="margin-top:18px">
+      <div class="stars" id="stars"></div>
+      <h2 style="margin:6px 0">أحسنت! 🎉</h2>
+      <p id="summary"></p>
+      <div class="row"><button class="btn" id="again">العب مرة أخرى</button><button class="btn alt" id="change2">موضوع آخر</button></div>
+    </div>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+renderChrome('games');
+var topic = 'mix', open = [], lock = false, moves = 0, found = 0, secs = 0, tm = null, N = 8;
+
+renderTopicPicker($('#picker'), function(id){ topic = id; start(); });
+$('#change').onclick = $('#change2').onclick = function(){ clearInterval(tm); $('#game').classList.add('hidden'); $('#picker').classList.remove('hidden'); };
+$('#again').onclick = function(){ start(); };
+
+function start(){
+  clearInterval(tm);
+  var ws = shuffle(getWords(topic)).slice(0, N);
+  N = ws.length;
+  var deck = [];
+  ws.forEach(function(w, i){ deck.push({p:i, t:'en', w:w}); deck.push({p:i, t:'ar', w:w}); });
+  deck = shuffle(deck);
+  moves = 0; found = 0; secs = 0; open = []; lock = false;
+  $('#moves').textContent = 0; $('#pairs').textContent = 0; $('#total').textContent = N; $('#time').textContent = 0;
+  $('#result').classList.add('hidden');
+  $('#picker').classList.add('hidden'); $('#game').classList.remove('hidden');
+  var cols = deck.length > 12 ? 4 : 3; $('#grid').style.gridTemplateColumns = 'repeat(' + cols + ',1fr)';
+  $('#grid').innerHTML = deck.map(function(c, i){
+    var back = c.t === 'en'
+      ? '<div class="face back"><span class="e">' + c.w.emoji + '</span><span class="en-text">' + esc(c.w.en) + '</span></div>'
+      : '<div class="face back ar">' + esc(c.w.ar) + '</div>';
+    return '<button class="mem-card" data-i="' + i + '" aria-label="بطاقة"><div class="inner"><div class="face front">؟</div>' + back + '</div></button>';
+  }).join('');
+  var cards = $('#grid').querySelectorAll('.mem-card');
+  cards.forEach(function(el, i){ el.onclick = function(){ flip(el, deck[i]); }; });
+  tm = setInterval(function(){ secs++; $('#time').textContent = secs; }, 1000);
+}
+
+function flip(el, c){
+  if (lock || el.classList.contains('flipped') || el.classList.contains('done')) return;
+  el.classList.add('flipped');
+  if (c.t === 'en') speak(c.w.en);
+  open.push({el:el, c:c});
+  if (open.length < 2) return;
+  moves++; $('#moves').textContent = moves; lock = true;
+  var a = open[0], b = open[1]; open = [];
+  if (a.c.p === b.c.p && a.c.t !== b.c.t){
+    setTimeout(function(){
+      a.el.classList.add('done'); b.el.classList.add('done'); sfx('ok');
+      found++; $('#pairs').textContent = found; lock = false;
+      if (found === N) win();
+    }, 450);
+  } else {
+    sfx('bad');
+    setTimeout(function(){ a.el.classList.remove('flipped'); b.el.classList.remove('flipped'); lock = false; }, 950);
+  }
+}
+
+function win(){
+  clearInterval(tm); sfx('win');
+  var stars = moves <= N + 4 ? 3 : moves <= N * 2 + 2 ? 2 : 1;
+  $('#stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+  $('#summary').textContent = 'أنهيت اللعبة في ' + moves + ' محاولة وخلال ' + secs + ' ثانية.';
+  $('#result').classList.remove('hidden');
+  $('#result').scrollIntoView({behavior:'smooth', block:'center'});
+}
+</script>
+</body>
+</html>

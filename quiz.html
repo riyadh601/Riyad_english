@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختبار سريع — تعلم الانجليزية مع رياض</title>
+<meta name="description" content="اختبار سريع من ١٠ أسئلة لتعلم الإنجليزية: ترجمة واستماع واختيار من متعدد، مع معاني الكلمات بالعربية.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="اختبار سريع — تعلم الانجليزية مع رياض">
+<meta property="og:description" content="اختبار سريع من ١٠ أسئلة لتعلم الإنجليزية: ترجمة واستماع واختيار من متعدد، مع معاني الكلمات بالعربية.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="img/riyad-small.jpg">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main>
+  <div class="game-head"><h1>❓ اختبار سريع</h1><span class="sub">اختر الإجابة الصحيحة</span></div>
+  <div id="picker"></div>
+  <div id="game" class="hidden">
+    <div class="progress"><i id="bar"></i></div>
+    <div class="stats">
+      <div class="stat">السؤال <span id="n">1</span>/<span id="tot">10</span></div>
+      <div class="stat">✅ الصحيح: <span id="score">0</span></div>
+      <button class="btn alt" id="change" style="padding:4px 14px">تغيير الموضوع</button>
+    </div>
+    <div class="panel center" id="card">
+      <div class="q-prompt" id="qtext"></div>
+      <div id="qbody"></div>
+      <div class="options" id="opts"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <button class="btn hidden" id="next">التالي ◀</button>
+    </div>
+    <div class="panel result center hidden" id="result">
+      <div class="stars" id="stars"></div>
+      <div class="score" id="final"></div>
+      <p id="comment"></p>
+      <ul class="mistakes" id="mistakes"></ul>
+      <div class="row"><button class="btn" id="again">العب مرة أخرى</button><button class="btn alt" id="change2">موضوع آخر</button></div>
+    </div>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+renderChrome('games');
+var topic = 'mix', pool = [], qs = [], idx = 0, score = 0, wrong = [], done = false;
+
+renderTopicPicker($('#picker'), function(id){ topic = id; start(); });
+$('#change').onclick = $('#change2').onclick = function(){ $('#game').classList.add('hidden'); $('#picker').classList.remove('hidden'); };
+$('#again').onclick = function(){ start(); };
+$('#next').onclick = function(){ idx++; idx >= qs.length ? finish() : show(); };
+
+function start(){
+  pool = getWords(topic);
+  qs = shuffle(pool).slice(0, 10).map(function(w, i){ return {w:w, type:i % 3}; });
+  qs = shuffle(qs);
+  idx = 0; score = 0; wrong = [];
+  $('#tot').textContent = qs.length;
+  $('#picker').classList.add('hidden'); $('#game').classList.remove('hidden');
+  $('#result').classList.add('hidden'); $('#card').classList.remove('hidden');
+  show();
+}
+
+/* type 0: صورة + إنجليزي -> اختر العربية | 1: عربي -> اختر الإنجليزية | 2: استمع -> اختر الإنجليزية */
+function show(){
+  var q = qs[idx], w = q.w; done = false;
+  $('#n').textContent = idx + 1; $('#score').textContent = score;
+  $('#bar').style.width = (idx / qs.length * 100) + '%';
+  $('#msg').textContent = ''; $('#msg').className = 'msg'; $('#next').classList.add('hidden');
+  var others = shuffle(pool.filter(function(x){ return x.en !== w.en; })).slice(0, 3);
+  var choices = shuffle([w].concat(others));
+  var toAr = q.type === 0;
+  if (q.type === 0){
+    $('#qtext').textContent = 'ما معنى هذه الكلمة بالعربية؟';
+    $('#qbody').innerHTML = '<div class="big-emoji">' + w.emoji + '</div><div class="en-text" style="font-size:2rem;font-weight:800">' + esc(w.en) + '</div>';
+  } else if (q.type === 1){
+    $('#qtext').textContent = 'كيف نقول هذه الكلمة بالإنجليزية؟';
+    $('#qbody').innerHTML = '<div class="big-emoji">' + w.emoji + '</div><div class="ar-meaning">' + esc(w.ar) + '</div>';
+  } else {
+    $('#qtext').textContent = 'استمع ثم اختر الكلمة الصحيحة';
+    $('#qbody').innerHTML = '<button class="icon-btn" id="play" style="width:80px;height:80px;font-size:2.4rem" aria-label="استمع">🔊</button>';
+    $('#play').onclick = function(){ speak(w.en); };
+    speak(w.en);
+  }
+  var box = $('#opts'); box.innerHTML = '';
+  choices.forEach(function(c){
+    var b = document.createElement('button');
+    b.className = 'opt' + (toAr ? '' : ' en'); b.textContent = toAr ? c.ar : c.en;
+    b.onclick = function(){ answer(b, c.en === w.en); };
+    box.appendChild(b);
+  });
+}
+
+function answer(btn, ok){
+  if (done) return; done = true;
+  var w = qs[idx].w, toAr = qs[idx].type === 0;
+  Array.prototype.forEach.call($('#opts').children, function(b){
+    b.disabled = true;
+    if (b.textContent === (toAr ? w.ar : w.en)) b.classList.add('right');
+  });
+  if (ok){ score++; $('#score').textContent = score; $('#msg').textContent = 'إجابة صحيحة! 🎉'; $('#msg').className = 'msg good'; sfx('ok'); }
+  else { btn.classList.add('wrong'); wrong.push(w); $('#msg').innerHTML = 'الصحيح: <span class="en-text">' + esc(w.en) + '</span> = ' + esc(w.ar); $('#msg').className = 'msg bad'; sfx('bad'); }
+  speak(w.en);
+  var n = $('#next'); n.textContent = idx + 1 < qs.length ? 'التالي ◀' : 'النتيجة 🏁'; n.classList.remove('hidden'); n.focus();
+}
+
+function finish(){
+  $('#bar').style.width = '100%'; $('#card').classList.add('hidden'); $('#result').classList.remove('hidden');
+  var pct = score / qs.length, stars = pct >= .9 ? 3 : pct >= .6 ? 2 : pct >= .3 ? 1 : 0;
+  $('#stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+  $('#final').textContent = score + ' / ' + qs.length;
+  $('#comment').textContent = pct >= .9 ? 'ممتاز! أنت بطل الإنجليزية 🏆' : pct >= .6 ? 'عمل جيد! استمر.' : 'حاول مرة أخرى، التكرار أساس التعلم.';
+  $('#mistakes').innerHTML = wrong.length ? '<li><b>كلمات للمراجعة:</b></li>' + wrong.map(function(w){
+    return '<li><span class="en-text">' + w.emoji + ' ' + esc(w.en) + '</span><span>' + esc(w.ar) + '</span></li>'; }).join('') : '';
+  if (pct >= .6) sfx('win');
+}
+</script>
+</body>
+</html>

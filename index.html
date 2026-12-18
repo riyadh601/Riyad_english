@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تعلم الانجليزية مع رياض</title>
+<meta name="description" content="ألعاب مجانية لتعلم اللغة الإنجليزية مع الترجمة العربية: بطاقات المطابقة، التهجئة، الاختبار السريع، والمشنقة.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="تعلم الانجليزية مع رياض">
+<meta property="og:description" content="ألعاب مجانية لتعلم اللغة الإنجليزية مع الترجمة العربية: بطاقات المطابقة، التهجئة، الاختبار السريع، والمشنقة.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="img/riyad-small.jpg">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main>
+  <section class="hero">
+    <div>
+      <h1>تعلم الانجليزية مع رياض</h1>
+      <p>تعلّم الإنجليزية باللعب! ألعاب ممتعة ومجانية، وكل كلمة معها <b>ترجمتها العربية</b> ونطقها الصحيح.</p>
+      <div class="cta-row">
+        <a class="btn" href="#games">ابدأ اللعب 🎮</a>
+        <a class="text-link" href="words.html">أو تصفّح الكلمات 📖</a>
+      </div>
+    </div>
+    <img class="photo" src="img/riyad.jpg" alt="رياض">
+  </section>
+
+  <h2 class="sec-title" id="games">الألعاب <small>Games</small></h2>
+  <div class="games-grid">
+    <a class="game-card" href="concentration.html">
+      <div class="ico" style="background:var(--green)">🃏</div>
+      <h3>بطاقات المطابقة</h3><div class="en">Concentration</div>
+      <p>اقلب البطاقات وطابق الكلمة الإنجليزية مع معناها بالعربية.</p>
+    </a>
+    <a class="game-card" href="spelling-bee.html">
+      <div class="ico" style="background:var(--orange)">🐝</div>
+      <h3>لعبة التهجئة</h3><div class="en">Spelling Bee</div>
+      <p>اسمع الكلمة وشاهد معناها ثم اكتبها بالإنجليزية.</p>
+    </a>
+    <a class="game-card" href="quiz.html">
+      <div class="ico" style="background:var(--blue)">❓</div>
+      <h3>اختبار سريع</h3><div class="en">Quick Quiz</div>
+      <p>١٠ أسئلة متنوعة: ترجمة، استماع، واختيار من متعدد.</p>
+    </a>
+    <a class="game-card" href="hangman.html">
+      <div class="ico" style="background:var(--purple)">🪢</div>
+      <h3>المشنقة</h3><div class="en">Hangman</div>
+      <p>خمّن حروف الكلمة المخفية قبل أن تنتهي محاولاتك.</p>
+    </a>
+    <a class="game-card" href="scramble.html">
+      <div class="ico" style="background:var(--pink)">🔤</div>
+      <h3>ترتيب الحروف</h3><div class="en">Word Scramble</div>
+      <p>رتّب الحروف المبعثرة لتكوّن الكلمة الإنجليزية الصحيحة.</p>
+    </a>
+    <a class="game-card" href="truefalse.html">
+      <div class="ico" style="background:#1fa89a">✅</div>
+      <h3>صح أم خطأ</h3><div class="en">True or False</div>
+      <p>اسمع الكلمة وقرّر هل معناها بالعربية صحيح أم لا.</p>
+    </a>
+  </div>
+
+  <h2 class="sec-title">المواضيع <small>Topics</small></h2>
+  <div class="topic-grid" id="topics"></div>
+
+  <h2 class="sec-title" id="about">عن الموقع <small>About</small></h2>
+  <div class="about">
+    <img src="img/riyad.jpg" alt="رياض">
+    <div>
+      <h3 style="margin:0 0 6px">أهلاً بك، أنا رياض 👋</h3>
+      <p style="margin:0">أنشأت هذا الموقع ليكون تعلّم الإنجليزية سهلاً وممتعاً للجميع. اختر لعبة، اختر موضوعاً، وتعلّم كلمات جديدة كل يوم مع ترجمتها إلى العربية. استخدم زر 🔊 لسماع النطق.</p>
+    </div>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+  renderChrome('home');
+  var g = document.getElementById('topics'), h = '';
+  TOPICS.forEach(function(t){
+    h += '<a class="topic-btn" style="text-decoration:none;color:inherit" href="words.html#' + t.id + '"><span class="t-ico">' + t.icon +
+         '</span><span class="t-ar">' + t.ar + '</span><span class="t-en">' + t.en + ' · ' + t.words.length + '</span></a>';
+  });
+  g.innerHTML = h;
+</script>
+</body>
+</html>

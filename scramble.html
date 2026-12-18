@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ترتيب الحروف — تعلم الانجليزية مع رياض</title>
+<meta name="description" content="لعبة ترتيب الحروف: رتّب الحروف المبعثرة لتكوّن الكلمة الإنجليزية الصحيحة مع معناها بالعربية.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="ترتيب الحروف — تعلم الانجليزية مع رياض">
+<meta property="og:description" content="لعبة ترتيب الحروف: رتّب الحروف المبعثرة لتكوّن الكلمة الإنجليزية الصحيحة مع معناها بالعربية.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="img/riyad-small.jpg">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+<style>
+.slots,.pool{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; direction:ltr; margin:10px auto; max-width:560px; min-height:56px}
+.slots{padding:10px; border-radius:16px; background:var(--green-l); border:2px dashed var(--green)}
+.tile{font-family:inherit; font-size:1.5rem; font-weight:800; width:48px; height:52px; border-radius:12px; background:#fff; border:2px solid var(--line); cursor:pointer; box-shadow:0 4px 0 var(--line); text-transform:uppercase; color:var(--ink)}
+.tile:hover:not([disabled]){border-color:var(--green)}
+.tile[disabled]{cursor:default}
+.tile.used{visibility:hidden}
+.slots.good{background:#e8f9ec; border-color:var(--good)}
+.slots.bad{background:#fff0f0; border-color:var(--bad)}
+</style>
+</head>
+<body>
+<div id="site-header"></div>
+<main>
+  <div class="game-head"><h1>🔤 ترتيب الحروف</h1><span class="sub">رتّب الحروف لتكوّن الكلمة</span></div>
+  <div id="picker"></div>
+  <div id="game" class="hidden">
+    <div class="progress"><i id="bar"></i></div>
+    <div class="stats">
+      <div class="stat">السؤال <span id="n">1</span>/<span id="tot">10</span></div>
+      <div class="stat">✅ الصحيح: <span id="score">0</span></div>
+      <button class="btn alt" id="change" style="padding:4px 14px">تغيير الموضوع</button>
+    </div>
+    <div class="panel center" id="card">
+      <div class="big-emoji" id="emoji"></div>
+      <div class="ar-meaning" id="ar"></div>
+      <div class="row" style="margin-top:4px"><button class="icon-btn" id="say" aria-label="نطق الكلمة" title="استمع">🔊</button></div>
+      <div class="slots" id="slots" aria-label="الكلمة التي ترتبها"></div>
+      <div class="pool" id="pool" aria-label="الحروف"></div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+      <div class="row">
+        <button class="btn alt" id="clear">مسح ↺</button>
+        <button class="btn alt" id="skip">تخطَّ ⏭</button>
+        <button class="btn hidden" id="next">التالية ◀</button>
+      </div>
+    </div>
+    <div class="panel result center hidden" id="result">
+      <div class="stars" id="stars"></div>
+      <div class="score" id="final"></div>
+      <p id="comment"></p>
+      <ul class="mistakes" id="mistakes"></ul>
+      <div class="row"><button class="btn" id="again">العب مرة أخرى</button><button class="btn alt" id="change2">موضوع آخر</button></div>
+    </div>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+renderChrome('games');
+var topic = 'mix', list = [], idx = 0, score = 0, wrong = [], done = false, letters = [], picked = [];
+
+renderTopicPicker($('#picker'), function(id){ topic = id; start(); });
+$('#change').onclick = $('#change2').onclick = function(){ $('#game').classList.add('hidden'); $('#picker').classList.remove('hidden'); };
+$('#again').onclick = function(){ start(); };
+$('#next').onclick = function(){ idx++; idx >= list.length ? finish() : show(); };
+$('#clear').onclick = function(){ if (done) return; picked = []; $('#msg').textContent = ''; $('#slots').className = 'slots'; draw(); };
+$('#skip').onclick = function(){ if (done) return; $('#msg').className = 'msg bad'; end(false); };
+$('#say').onclick = function(){ speak(list[idx].en); };
+
+function start(){
+  list = shuffle(getWords(topic)).slice(0, 10);
+  idx = 0; score = 0; wrong = [];
+  $('#tot').textContent = list.length;
+  $('#picker').classList.add('hidden'); $('#game').classList.remove('hidden');
+  $('#result').classList.add('hidden'); $('#card').classList.remove('hidden');
+  show();
+}
+
+function scramble(w){
+  var a = w.toUpperCase().split(''), s = a, tries = 0;
+  do { s = shuffle(a); tries++; } while (s.join('') === a.join('') && tries < 20);
+  return s;
+}
+
+function show(){
+  var w = list[idx]; done = false; picked = [];
+  $('#n').textContent = idx + 1; $('#score').textContent = score;
+  $('#bar').style.width = (idx / list.length * 100) + '%';
+  $('#emoji').textContent = w.emoji; $('#ar').textContent = w.ar;
+  $('#msg').textContent = ''; $('#msg').className = 'msg';
+  $('#slots').className = 'slots'; $('#next').classList.add('hidden');
+  $('#clear').disabled = false; $('#skip').disabled = false;
+  letters = scramble(w.en);
+  draw(); speak(w.en);
+}
+
+function draw(){
+  var w = list[idx].en;
+  var s = $('#slots'), p = $('#pool'); s.innerHTML = ''; p.innerHTML = '';
+  picked.forEach(function(i){
+    var b = document.createElement('button'); b.className = 'tile'; b.textContent = letters[i]; b.disabled = done;
+    b.setAttribute('aria-label', 'إزالة الحرف ' + letters[i]);
+    b.onclick = function(){ if (done) return; picked.splice(picked.indexOf(i), 1); $('#slots').className = 'slots'; $('#msg').textContent = ''; draw(); };
+    s.appendChild(b);
+  });
+  letters.forEach(function(L, i){
+    var b = document.createElement('button'); b.className = 'tile' + (picked.indexOf(i) > -1 ? ' used' : ''); b.textContent = L; b.disabled = done;
+    b.onclick = function(){ if (done || picked.indexOf(i) > -1) return; picked.push(i); draw(); if (picked.length === letters.length) check(); };
+    p.appendChild(b);
+  });
+}
+
+function check(){
+  var w = list[idx].en.toUpperCase(), v = picked.map(function(i){ return letters[i]; }).join('');
+  if (v === w){ $('#msg').textContent = 'ممتاز! 🎉'; $('#msg').className = 'msg good'; end(true); }
+  else { $('#slots').className = 'slots bad'; $('#msg').textContent = 'ليست صحيحة، جرّب ترتيبًا آخر أو اضغط مسح.'; $('#msg').className = 'msg bad'; sfx('bad'); }
+}
+
+function end(ok){
+  var w = list[idx]; done = true;
+  picked = []; letters = w.en.toUpperCase().split(''); picked = letters.map(function(_, i){ return i; });
+  draw();
+  $('#slots').className = 'slots ' + (ok ? 'good' : 'bad');
+  $('#clear').disabled = true; $('#skip').disabled = true;
+  if (ok){ score++; $('#score').textContent = score; sfx('ok'); }
+  else { wrong.push(w); $('#msg').innerHTML = 'الكلمة هي: <span class="en-text">' + esc(w.en) + '</span>'; sfx('bad'); }
+  speak(w.en);
+  var n = $('#next'); n.textContent = idx + 1 < list.length ? 'التالية ◀' : 'النتيجة 🏁'; n.classList.remove('hidden'); n.focus();
+}
+
+function finish(){
+  $('#bar').style.width = '100%'; $('#card').classList.add('hidden'); $('#result').classList.remove('hidden');
+  var pct = score / list.length, stars = pct >= .9 ? 3 : pct >= .6 ? 2 : pct >= .3 ? 1 : 0;
+  $('#stars').textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+  $('#final').textContent = score + ' / ' + list.length;
+  $('#comment').textContent = pct >= .9 ? 'ممتاز! أنت بطل الإنجليزية 🏆' : pct >= .6 ? 'عمل جيد! استمر.' : 'حاول مرة أخرى، التكرار أساس التعلم.';
+  $('#mistakes').innerHTML = wrong.length ? '<li><b>كلمات للمراجعة:</b></li>' + wrong.map(function(w){
+    return '<li><span class="en-text">' + w.emoji + ' ' + esc(w.en) + '</span><span>' + esc(w.ar) + '</span></li>'; }).join('') : '';
+  if (pct >= .6) sfx('win');
+}
+
+</script>
+</body>
+</html>

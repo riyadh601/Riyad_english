@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المشنقة — تعلم الانجليزية مع رياض</title>
+<meta name="description" content="لعبة المشنقة بالإنجليزية: خمّن حروف الكلمة قبل أن تنتهي المحاولات وتعلّم معناها بالعربية.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:title" content="المشنقة — تعلم الانجليزية مع رياض">
+<meta property="og:description" content="لعبة المشنقة بالإنجليزية: خمّن حروف الكلمة قبل أن تنتهي المحاولات وتعلّم معناها بالعربية.">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="img/riyad-small.jpg">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="site-header"></div>
+<main>
+  <div class="game-head"><h1>🪢 المشنقة</h1><span class="sub">خمّن حروف الكلمة قبل أن تخسر المحاولات</span></div>
+  <div id="picker"></div>
+  <div id="game" class="hidden">
+    <div class="stats">
+      <div class="stat">❤️ المحاولات: <span id="lives">6</span></div>
+      <div class="stat">🏆 فوز: <span id="wins">0</span></div>
+      <div class="stat">💔 خسارة: <span id="losses">0</span></div>
+      <button class="btn alt" id="change" style="padding:4px 14px">تغيير الموضوع</button>
+    </div>
+    <div class="panel">
+      <div class="hint-box"><div class="big-emoji" id="emoji" style="font-size:3.4rem"></div><div class="ar-meaning" id="ar"></div>
+        <button class="icon-btn" id="say" aria-label="نطق الكلمة" title="استمع">🔊</button></div>
+      <div class="hang-wrap">
+        <svg class="hang-svg" viewBox="0 0 200 240" aria-hidden="true">
+          <path class="g" d="M20 220H180M50 220V20H140V48"/>
+          <circle class="part" cx="140" cy="68" r="20"/>
+          <path class="part" d="M140 88V150"/>
+          <path class="part" d="M140 105L115 132"/>
+          <path class="part" d="M140 105L165 132"/>
+          <path class="part" d="M140 150L120 192"/>
+          <path class="part" d="M140 150L160 192"/>
+        </svg>
+        <div>
+          <div class="hang-word" id="word"></div>
+          <div class="msg center" id="msg" aria-live="polite"></div>
+          <div class="row"><button class="btn hidden" id="newword">كلمة جديدة ◀</button></div>
+        </div>
+      </div>
+      <div class="keyboard" id="kb"></div>
+    </div>
+  </div>
+</main>
+<div id="site-footer"></div>
+<script src="js/data.js"></script>
+<script src="js/common.js"></script>
+<script>
+renderChrome('games');
+var topic = 'mix', queue = [], cur = null, guessed = {}, miss = 0, over = true, wins = 0, losses = 0, MAX = 6;
+
+renderTopicPicker($('#picker'), function(id){ topic = id; wins = 0; losses = 0; queue = []; $('#picker').classList.add('hidden'); $('#game').classList.remove('hidden'); newWord(); });
+$('#change').onclick = function(){ $('#game').classList.add('hidden'); $('#picker').classList.remove('hidden'); };
+$('#newword').onclick = newWord;
+$('#say').onclick = function(){ if (cur) speak(cur.en); };
+
+/* لوحة المفاتيح */
+var kb = $('#kb');
+'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(function(L){
+  var b = document.createElement('button'); b.className = 'key'; b.textContent = L; b.setAttribute('data-k', L);
+  b.onclick = function(){ guess(L); }; kb.appendChild(b);
+});
+document.addEventListener('keydown', function(e){
+  if ($('#game').classList.contains('hidden') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[a-z]$/i.test(e.key)) guess(e.key.toUpperCase());
+  else if (e.key === 'Enter' && over) newWord();
+});
+
+function newWord(){
+  if (!queue.length) queue = shuffle(getWords(topic));
+  cur = queue.pop(); guessed = {}; miss = 0; over = false;
+  $('#emoji').textContent = cur.emoji; $('#ar').textContent = cur.ar;
+  $('#msg').textContent = ''; $('#msg').className = 'msg center'; $('#newword').classList.add('hidden');
+  kb.querySelectorAll('.key').forEach(function(k){ k.disabled = false; k.className = 'key'; });
+  render();
+}
+
+function render(){
+  var W = cur.en.toUpperCase();
+  $('#word').textContent = W.split('').map(function(c){ return guessed[c] || over && miss >= MAX ? c : '_'; }).join(' ');
+  $('#lives').textContent = MAX - miss; $('#wins').textContent = wins; $('#losses').textContent = losses;
+  document.querySelectorAll('.hang-svg .part').forEach(function(p, i){ p.classList.toggle('on', i < miss); });
+}
+
+function guess(L){
+  if (over || guessed[L] !== undefined) return;
+  var W = cur.en.toUpperCase(), key = kb.querySelector('[data-k="' + L + '"]');
+  guessed[L] = W.indexOf(L) > -1;
+  key.disabled = true;
+  if (guessed[L]){ key.classList.add('hit'); sfx('ok'); } else { key.classList.add('miss'); miss++; sfx('bad'); }
+  // الحروف الخاطئة لا تُظهر شيئاً، فنحتفظ فقط بالصحيحة
+  if (!guessed[L]) guessed[L] = false;
+  var won = W.split('').every(function(c){ return guessed[c] === true; });
+  if (won){ over = true; wins++; end(true); }
+  else if (miss >= MAX){ over = true; losses++; end(false); }
+  render();
+}
+
+function end(win){
+  kb.querySelectorAll('.key').forEach(function(k){ k.disabled = true; });
+  $('#msg').innerHTML = (win ? 'أحسنت! 🎉 ' : 'انتهت المحاولات 😢 ') + 'الكلمة: <span class="en-text">' + esc(cur.en) + '</span> = ' + esc(cur.ar);
+  $('#msg').className = 'msg center ' + (win ? 'good' : 'bad');
+  $('#newword').classList.remove('hidden'); $('#newword').focus();
+  if (win) sfx('win');
+  speak(cur.en);
+}
+</script>
+</body>
+</html>
