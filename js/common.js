@@ -35,7 +35,7 @@ function speak(text){
   try{
     if (_aud){ _aud.pause(); _aud = null; }
     if ('speechSynthesis' in window) speechSynthesis.cancel();
-    var a = new Audio('audio/' + String(text).toLowerCase().replace(/[^a-z]/g, '_') + '.mp3?v=2');
+    var a = new Audio('audio/' + String(text).toLowerCase().replace(/[^a-z]/g, '_') + '.mp3?v=3');
     _aud = a;
     a.onerror = function(){ if (_aud === a) speakTTS(text); };
     var pr = a.play();
