@@ -29,7 +29,20 @@ if ('speechSynthesis' in window){
   speechSynthesis.onvoiceschanged = function(){ _voice = pickVoice(); };
   _voice = pickVoice();
 }
+/* النطق: تسجيل رجالي جاهز لكل كلمة، وإن لم يوجد يُستعمل صوت المتصفح */
+var _aud = null;
 function speak(text){
+  try{
+    if (_aud){ _aud.pause(); _aud = null; }
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    var a = new Audio('audio/' + String(text).toLowerCase().replace(/[^a-z]/g, '_') + '.mp3');
+    _aud = a;
+    a.onerror = function(){ if (_aud === a) speakTTS(text); };
+    var pr = a.play();
+    if (pr && pr.catch) pr.catch(function(){ if (_aud === a) speakTTS(text); });
+  }catch(e){ speakTTS(text); }
+}
+function speakTTS(text){
   try{
     if (!('speechSynthesis' in window)) return;
     speechSynthesis.cancel();
